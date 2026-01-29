@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Secret Gradient Game</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #07090f;
+      --fg: #d7f7ff;
+      --muted: rgba(215,247,255,.84);
+      --panel: rgba(0,0,0,.62);
+      --border: rgba(215,247,255,.22);
+      --fadeMs: 3000ms;
+
+      --iconSize: 92px;
+      --gap: 10px;
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height: 100%; }
+    body{
+      margin: 0;
+      color: var(--fg);
+      background: var(--bg);
+      font-family: "Pixelify Sans", system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    body::after{
+      content:
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ "
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ "
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ "
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ "
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ "
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ "
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ "
+        "./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ./ ";
+      position: fixed;
+      inset: -25%;
+      font-size: 18px;
+      line-height: 22px;
+      white-space: pre-wrap;
+      letter-spacing: 2px;
+      color: rgba(215,247,255,.22);
+      transform: rotate(-8deg);
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+
+    .view{
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--fadeMs) ease;
+      z-index: 2;
+    }
+    .view.is-active{
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .panel{
+      width: min(900px, 92vw);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+      padding: 22px 20px;
+      backdrop-filter: blur(6px);
+    }
+
+    .text{
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(16px, 2.2vw, 20px);
+      line-height: 1.35;
+      letter-spacing: .2px;
+    }
+
+    .actions{
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn{
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.35);
+      color: var(--fg);
+      padding: 10px 12px;
+      font: inherit;
+      letter-spacing: 1px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    .btn:hover{
+      transform: translateY(-1px);
+      border-color: rgba(215,247,255,.55);
+      background: rgba(0,0,0,.5);
+    }
+
+    .game{
+      position: fixed;
+      inset: 0;
+      padding: 12px;
+      display: grid;
+      gap: var(--gap);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--fadeMs) ease;
+      z-index: 1;
+    }
+    .game.is-active{
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .icon{
+      width: 100%;
+      height: 100%;
+      border: 1px solid rgba(215,247,255,.18);
+      background: rgba(0,0,0,.18);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 10px;
+    }
+    .icon:hover{
+      border-color: rgba(215,247,255,.50);
+      background: rgba(0,0,0,.26);
+    }
+    .icon img{
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      pointer-events: none;
+      user-select: none;
+    }
+    .icon.is-gone{
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(.98);
+      transition: opacity 240ms ease, transform 240ms ease;
+    }
+
+    .modal{
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+      z-index: 50;
+      padding: 18px;
+    }
+    .modal.is-open{
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card{
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.55);
+      box-shadow: 0 18px 60px rgba(0,0,0,.55);
+      padding: 12px;
+      max-width: 86vw;
+      max-height: 86vh;
+      display: grid;
+      place-items: center;
+    }
+
+    .modal-card img{
+      display: block;
+      border: 0;             
+      outline: 0;
+
+      max-width: 80vw;
+      max-height: 70vh;
+
+      width: auto;
+      height: auto;
+
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+
+      background: rgba(0,0,0,.25);
+    }
+
+    .modal-hint{
+      margin-top: 10px;
+      color: rgba(215,247,255,.75);
+      font-size: 16px;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <section class="view is-active" id="v0">
+    <div class="panel">
+      <p class="text">
+        again? if you are reading this message, you are definitely lucky — and you have found the secret grad game.
+        i won’t explain the rules because you must figure everything out yourself.
+        i can only say this is the most fantastic game you could ever play.
+        the time has come...
+      </p>
+      <div class="actions">
+        <button class="btn" data-next="v1">./ im in</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v1">
+    <div class="panel">
+      <p class="text">prepare for the game, be very attentive...</p>
+      <div class="actions">
+        <button class="btn" data-next="v2">./ im ready</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v2">
+    <div class="panel">
+      <p class="text">stretch your fingers...</p>
+      <div class="actions">
+        <button class="btn" data-next="v3">./ stretched my fingers</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v3">
+    <div class="panel">
+      <p class="text">i can see you didn’t stretch anything and you are not ready for the game!</p>
+      <div class="actions">
+        <button class="btn" data-next="v4">./ IM REEEADY!</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v4">
+    <div class="panel">
+      <p class="text">you are not ready, let’s start again...</p>
+      <div class="actions">
+        <button class="btn" data-next="v5">./ again</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v5">
+    <div class="panel">
+      <p class="text">you are ready?</p>
+      <div class="actions">
+        <button class="btn" data-next="v6">./ yes</button>
+        <button class="btn" data-next="v6">./ yes</button>
+        <button class="btn" data-next="v6">./ yes</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v6">
+    <div class="panel">
+      <p class="text">
+        okay, proceed — but remember: mistakes are not forgiven.
+        you must find the correct button with the game, otherwise you will start from the beginning...
+      </p>
+      <div class="actions">
+        <button class="btn" id="startGameBtn">./ GAME</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="game" id="game" aria-label="Game icons grid"></section>
+
+  <div class="modal" id="modal" aria-label="Image viewer">
+    <div>
+      <div class="modal-card">
+        <img src="./1.png" alt="Opened image">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const views = Array.from(document.querySelectorAll(".view"));
+    const game = document.getElementById("game");
+    const modal = document.getElementById("modal");
+    const startGameBtn = document.getElementById("startGameBtn");
+
+    let openedIcons = 0;
+    let kickAfter = 0;
+
+    function setActiveView(id){
+      views.forEach(v => v.classList.remove("is-active"));
+      const el = document.getElementById(id);
+      if (el) el.classList.add("is-active");
+    }
+
+    function fadeToView(nextId){
+      const current = document.querySelector(".view.is-active");
+      const next = document.getElementById(nextId);
+      if (!next) return;
+      if (current) current.classList.remove("is-active");
+      setTimeout(() => next.classList.add("is-active"), 20);
+    }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-next]");
+      if (!btn) return;
+      fadeToView(btn.dataset.next);
+    });
+
+    function openModal(){ modal.classList.add("is-open"); }
+    function closeModal(){ modal.classList.remove("is-open"); }
+    modal.addEventListener("click", closeModal);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    function clearGame(){
+      game.classList.remove("is-active");
+      game.innerHTML = "";
+    }
+
+    function resetToStart(){
+      closeModal();
+      clearGame();
+      openedIcons = 0;
+      kickAfter = 0;
+      setActiveView("v0");
+    }
+
+    function computeGrid(){
+      const style = getComputedStyle(game);
+      const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const gap = parseFloat(style.gap) || 10;
+      const iconSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--iconSize")) || 92;
+
+      const w = window.innerWidth - padX;
+      const h = window.innerHeight - padY;
+
+      const cols = Math.max(1, Math.floor((w + gap) / (iconSize + gap)));
+      const rows = Math.max(1, Math.floor((h + gap) / (iconSize + gap)));
+
+      game.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      game.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+
+      return cols * rows;
+    }
+
+    function buildIcons(count){
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++){
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "icon";
+        b.setAttribute("aria-label", "Desktop icon " + (i + 1));
+        b.innerHTML = `<img src="./2.png" alt="">`;
+        b.addEventListener("click", () => onIconClick(b));
+        frag.appendChild(b);
+      }
+      game.appendChild(frag);
+    }
+
+    function startGame(){
+      kickAfter = 5 + Math.floor(Math.random() * 3); 
+      openedIcons = 0;
+
+      const current = document.querySelector(".view.is-active");
+      if (current) current.classList.remove("is-active");
+
+      game.innerHTML = "";
+      buildIcons(computeGrid());
+
+      setTimeout(() => game.classList.add("is-active"), 20);
+    }
+
+    function onIconClick(iconEl){
+      openModal();
+      iconEl.classList.add("is-gone");
+      openedIcons++;
+
+      if (openedIcons >= kickAfter){
+        setTimeout(() => resetToStart(), 350);
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (!game.classList.contains("is-active")) return;
+      game.innerHTML = "";
+      buildIcons(computeGrid());
+    });
+
+    startGameBtn.addEventListener("click", startGame);
+
+    resetToStart();
+  </script>
+</body>
+</html>
